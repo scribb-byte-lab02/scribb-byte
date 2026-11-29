@@ -1,0 +1,112 @@
+variable "environment" {
+  description = "qa or prod."
+  type        = string
+  validation {
+    condition     = contains(["qa", "prod"], var.environment)
+    error_message = "environment must be qa or prod."
+  }
+}
+
+variable "project" {
+  type    = string
+  default = "lab-k8s"
+}
+
+variable "region" {
+  type    = string
+  default = "us-east-1"
+}
+
+# --- Network ---------------------------------------------------------------
+
+variable "vpc_cidr" {
+  description = "VPC CIDR. Use non-overlapping ranges per environment so they could be peered later."
+  type        = string
+}
+
+variable "az_count" {
+  description = "Number of availability zones (EKS needs at least 2)."
+  type        = number
+  validation {
+    condition     = var.az_count >= 2 && var.az_count <= 3
+    error_message = "az_count must be 2 or 3."
+  }
+}
+
+variable "single_nat_gateway" {
+  description = "true = one shared NAT gateway (cheaper, one AZ failure takes out egress). false = one per AZ."
+  type        = bool
+}
+
+# --- EKS -------------------------------------------------------------------
+
+variable "kubernetes_version" {
+  type    = string
+  default = "1.37"
+}
+
+variable "cluster_log_types" {
+  description = "Control-plane log types to send to CloudWatch (api, audit, authenticator, controllerManager, scheduler)."
+  type        = list(string)
+  default     = []
+}
+
+variable "cluster_log_retention_days" {
+  type    = number
+  default = 30
+}
+
+variable "cluster_endpoint_public_access_cidrs" {
+  description = <<-EOT
+    Who can reach the Kubernetes API over the internet. GitHub-hosted runners
+    use a huge, changing IP range, so this stays open and access is controlled by
+    IAM + EKS access entries. Companies that want it closed run self-hosted
+    runners inside the VPC and use a private-only endpoint.
+  EOT
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "node_instance_types" {
+  type = list(string)
+}
+
+variable "node_min_size" {
+  type = number
+}
+
+variable "node_desired_size" {
+  type = number
+}
+
+variable "node_max_size" {
+  type = number
+}
+
+# --- Access ----------------------------------------------------------------
+
+variable "cluster_admin_role_names" {
+  description = "Names of IAM roles (in this account) to grant cluster-admin. The roles must already exist."
+  type        = list(string)
+  default     = []
+}
+
+variable "cluster_viewer_role_names" {
+  description = "Names of IAM roles (in this account) to grant read-only cluster access. The roles must already exist."
+  type        = list(string)
+  default     = []
+}
+
+variable "sso_admin_role_name_regex" {
+  description = "IAM Identity Center admin role(s) that get cluster-admin, so humans can use kubectl."
+  type        = string
+  default     = "AWSReservedSSO_AdministratorAccess_.*"
+}
+
+# --- Registry --------------------------------------------------------------
+
+variable "ecr_repositories" {
+  description = "Container image repositories to create."
+  type        = list(string)
+  default     = ["demo-app"]
+}

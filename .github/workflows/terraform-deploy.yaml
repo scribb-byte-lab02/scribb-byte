@@ -1,0 +1,148 @@
+# Reusable workflow: the Terraform steps, written once.
+# It is called by terraform-pr.yml, terraform-qa.yml and terraform-prod.yml.
+# Nothing triggers it directly.
+
+name: Terraform (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "apply only: GitHub environment to run in (gives approval gate + AWS_ROLE_ARN with write access)"
+        type: string
+        default: ""
+      plan_role_arn:
+        description: "plan only: read-only AWS role to plan with (no environment is used for plans)"
+        type: string
+        default: ""
+      tf_env:
+        description: Name of the Terraform files in infra/envs/ (qa or prod)
+        type: string
+        required: true
+      mode:
+        description: "plan = plan only (and comment on the PR); apply = plan, then apply"
+        type: string
+        required: true
+      terraform_version:
+        type: string
+        default: "1.9.8"
+
+jobs:
+  terraform:
+    name: ${{ inputs.mode }} (${{ inputs.tf_env }})
+    runs-on: ubuntu-latest
+    # Plans run with no environment (so no approval gate, and the OIDC subject is
+    # repo:ORG/REPO:pull_request). Applies run in the given environment.
+    environment: ${{ inputs.mode == 'apply' && inputs.environment || '' }}
+
+    # Applies to the same environment never run in parallel and are never cancelled.
+    # PR plans cancel older plans for the same PR.
+    concurrency:
+      group: terraform-${{ inputs.tf_env }}-${{ inputs.mode == 'apply' && 'apply' || github.ref }}
+      cancel-in-progress: ${{ inputs.mode == 'plan' }}
+
+    defaults:
+      run:
+        working-directory: infra
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to AWS (OIDC, no stored keys)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # plan: read-only role passed in by the caller
+          # apply: AWS_ROLE_ARN variable from the environment (write access)
+          role-to-assume: ${{ inputs.mode == 'plan' && inputs.plan_role_arn || vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+          terraform_wrapper: false
+
+      - name: Format check
+        if: inputs.mode == 'plan'
+        run: terraform fmt -check -recursive
+
+      - name: Init
+        run: terraform init -input=false -backend-config=envs/${{ inputs.tf_env }}.backend.hcl
+
+      - name: Validate
+        run: terraform validate -no-color
+
+      - name: Plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -input=false -lock-timeout=5m -no-color \
+            -var-file=envs/${{ inputs.tf_env }}.tfvars \
+            -out=tfplan -detailed-exitcode
+          code=$?
+          set -e
+          # exit code: 0 = no changes, 1 = error, 2 = has changes
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          if [ "$code" -eq 2 ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Add plan to run summary
+        run: |
+          {
+            echo "### Terraform plan: \`${{ inputs.tf_env }}\` (changes: ${{ steps.plan.outputs.has_changes }})"
+            echo '```'
+            head -c 60000 plan.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment plan on PR
+        if: inputs.mode == 'plan' && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        env:
+          TF_ENV: ${{ inputs.tf_env }}
+          HAS_CHANGES: ${{ steps.plan.outputs.has_changes }}
+        with:
+          script: |
+            const fs = require('fs');
+            let plan = fs.readFileSync('infra/plan.txt', 'utf8');
+            const max = 60000; // GitHub comments are limited to ~65k characters
+            if (plan.length > max) {
+              plan = plan.slice(0, max) + '\n\n... (truncated, see the workflow run summary for the full plan)';
+            }
+            const tfEnv = process.env.TF_ENV;
+            const summary = process.env.HAS_CHANGES === 'true' ? 'has changes' : 'no changes';
+            const marker = `<!-- terraform-plan-${tfEnv} -->`;
+            const sha = context.payload.pull_request.head.sha.substring(0, 7);
+            const body = [
+              marker,
+              `### Terraform plan: \`${tfEnv}\` (${summary})`,
+              '',
+              '<details><summary>Show plan</summary>',
+              '',
+              '```',
+              plan,
+              '```',
+              '</details>',
+              '',
+              `Commit: ${sha}`,
+            ].join('\n');
+
+            // Update this PR's existing plan comment for this environment instead of adding a new one each time
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Apply
+        if: inputs.mode == 'apply' && steps.plan.outputs.has_changes == 'true'
+        run: terraform apply -input=false -lock-timeout=5m tfplan

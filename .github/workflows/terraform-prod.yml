@@ -1,0 +1,26 @@
+# Runs when a GitHub Release is published (e.g. v1.4.0).
+# Applies to prod after a reviewer approves (set up on the "production" environment).
+#
+# Rollback / redeploy: Actions tab -> "Terraform deploy prod" -> Run workflow,
+# and pick an older tag in the "Use workflow from" dropdown.
+
+name: Terraform deploy prod
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  prod:
+    # Skip pre-releases (they are a good place to mark "testing in QA")
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    uses: ./.github/workflows/terraform-deploy.yml
+    with:
+      environment: production
+      tf_env: prod
+      mode: apply

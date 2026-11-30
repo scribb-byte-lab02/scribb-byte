@@ -1,0 +1,25 @@
+# Runs when something is merged (pushed) to main.
+# Applies to QA automatically.
+# Can also be run by hand from the Actions tab ("Run workflow").
+
+name: Terraform deploy QA
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "terraform/**"
+      - ".github/workflows/terraform-*.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  qa:
+    uses: ./.github/workflows/terraform-deploy.yml
+    with:
+      environment: qa
+      tf_env: qa
+      mode: apply

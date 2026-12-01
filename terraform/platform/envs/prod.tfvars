@@ -1,6 +1,8 @@
 # Prod: built for availability and auditability.
 
 environment = "prod"
+tfstate_bucket = "lab-k8s-tfstate-267908812252"
+
 vpc_cidr    = "10.20.0.0/16" # doesn't overlap QA, so the VPCs could be peered later
 
 az_count           = 3     # survive the loss of an AZ

@@ -17,7 +17,7 @@ terraform {
   # Partial backend config: the bucket differs per account, so it's supplied at
   # init time. The bucket is created by terraform/bootstrap/<env>.
   backend "s3" {
-    bucket = "lab-k8s-tfstate-432714440623"
+    bucket       = var.tfstate_bucket
     key          = "platform/terraform.tfstate"
     region       = "us-east-1"
     use_lockfile = true # S3-native locking (Terraform >= 1.10), no DynamoDB table needed

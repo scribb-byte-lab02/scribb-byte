@@ -2,6 +2,8 @@
 # typical ones companies accept between QA and prod.
 
 environment = "qa"
+tfstate_bucket = "lab-k8s-tfstate-432714440623"
+
 vpc_cidr    = "10.10.0.0/16"
 
 az_count           = 2    # minimum EKS allows

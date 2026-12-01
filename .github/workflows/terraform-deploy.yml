@@ -23,10 +23,15 @@ jobs:
     concurrency: terraform-${{ inputs.tf_env }}   # one deploy per environment at a time
     defaults:
       run:
-        working-directory: infra
+        working-directory: terraform
 
     steps:
       - uses: actions/checkout@v4
+
+      - run: |
+        TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+        echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | jq '{sub, aud}'
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:

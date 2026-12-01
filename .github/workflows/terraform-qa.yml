@@ -22,4 +22,3 @@ jobs:
     with:
       environment: qa
       tf_env: qa
-      mode: apply

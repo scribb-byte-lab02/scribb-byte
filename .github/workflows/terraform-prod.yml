@@ -23,4 +23,3 @@ jobs:
     with:
       environment: production
       tf_env: prod
-      mode: apply

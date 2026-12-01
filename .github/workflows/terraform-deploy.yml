@@ -23,7 +23,7 @@ jobs:
     concurrency: terraform-${{ inputs.tf_env }}   # one deploy per environment at a time
     defaults:
       run:
-        working-directory: terraform
+        working-directory: terraform/platform
 
     steps:
       - uses: actions/checkout@v4

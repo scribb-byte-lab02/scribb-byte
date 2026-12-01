@@ -5,7 +5,7 @@
 #   terraform plan -var-file=qa.tfvars        (or prod.tfvars)
 
 terraform {
-  required_version = ">= 1.10"
+  required_version = ">= 1.17"
 
   required_providers {
     aws = {

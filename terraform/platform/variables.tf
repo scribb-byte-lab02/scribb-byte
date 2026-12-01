@@ -7,10 +7,6 @@ variable "environment" {
   }
 }
 
-variable "tfstate_bucket" {
-  type = string
-}
-
 variable "project" {
   type    = string
   default = "lab-k8s"

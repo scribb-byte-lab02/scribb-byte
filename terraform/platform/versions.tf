@@ -1,8 +1,8 @@
 # One Terraform root for both environments. QA and prod differ only in the
-# credentials (which account), the state bucket, and the tfvars file:
+# credentials (which account), the backend config, and the tfvars file:
 #
-#   terraform init -backend-config="bucket=<your state bucket in that account>"
-#   terraform plan -var-file=qa.tfvars        (or prod.tfvars)
+#   terraform init -reconfigure -backend-config=envs/qa.backend.hcl   (or prod)
+#   terraform plan -var-file=envs/qa.tfvars                           (or prod)
 
 terraform {
   required_version = ">= 1.17"
@@ -14,14 +14,11 @@ terraform {
     }
   }
 
-  # Partial backend config: the bucket differs per account, so it's supplied at
-  # init time. The bucket is created by terraform/bootstrap/<env>.
-  backend "s3" {
-    bucket       = var.tfstate_bucket
-    key          = "platform/terraform.tfstate"
-    region       = "us-east-1"
-    use_lockfile = true # S3-native locking (Terraform >= 1.10), no DynamoDB table needed
-  }
+  # Partial backend config: the settings live in envs/<env>.backend.hcl and are
+  # supplied at init time. Backend blocks can't use variables, because the
+  # backend is set up before any variables are evaluated. The bucket is created
+  # by terraform/bootstrap/<env>.
+  backend "s3" {}
 }
 
 provider "aws" {

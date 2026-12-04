@@ -78,8 +78,8 @@ Terraform records what it created in a *state* file. Teams keep it in a shared, 
 **Tasks**, in **each** account (QA and prod):
 
 - [x] Create an IAM OIDC identity provider for `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`)
-- [ ] Create **one** IAM role for GitHub Actions, with `AdministratorAccess` for this lab
-- [ ] Its trust policy only accepts tokens from **your repo** running in **that account's GitHub environment** (`qa` or `prod`)
+- [x] Create **one** IAM role for GitHub Actions, with `AdministratorAccess` for this lab
+- [x] Its trust policy only accepts tokens from **your repo** running in **that account's GitHub environment** (`qa` or `prod`)
 
 **Done when:** you can explain why a workflow on a random branch can't get prod credentials.
 
@@ -100,9 +100,9 @@ Terraform records what it created in a *state* file. Teams keep it in a shared, 
 
 **Why.** A GitHub Environment holds per-environment settings and **protection rules**. Prod's rule, "someone must approve", means a job can't get a prod token until you approve it. And without that token, AWS won't give it prod credentials.
 
-- [ ] Create the environments `qa` and `prod` (Settings → Environments)
-- [ ] Add a variable `AWS_ACCOUNT_ID` to each one, with that environment's account ID
-- [ ] On `prod`, add yourself as a **required reviewer**
+- [x] Create the environments `qa` and `prod` (Settings → Environments)
+- [x] Add a variable `AWS_ACCOUNT_ID` to each one, with that environment's account ID
+- [x] On `prod`, add yourself as a **required reviewer**
 
 **Done when:** both environments exist and `prod` shows a required reviewer.
 
@@ -120,9 +120,9 @@ Create the environments **before** your first workflow uses them. If a workflow 
 
 **Why.** This is the heart of goal #1: the same code goes to QA first, then to prod after you approve it.
 
-- [ ] **On pull request:** run `terraform plan` against QA
-- [ ] **On merge to `main`:** `terraform apply` to QA, then `terraform apply` to prod. The prod job runs in the `prod` environment, so it waits for your approval.
-- [ ] Merge a first PR. This creates EKS in both accounts (about 15–20 minutes each).
+- [x] **On pull request:** run `terraform plan` against QA
+- [x] **On merge to `main`:** `terraform apply` to QA, then `terraform apply` to prod. The prod job runs in the `prod` environment, so it waits for your approval.
+- [x] Merge a first PR. This creates EKS in both accounts (about 15–20 minutes each).
 
 **Done when:** after a merge, QA applies by itself, prod shows *"Waiting for review"*, and once you approve, prod applies.
 
@@ -144,9 +144,9 @@ Create the environments **before** your first workflow uses them. If a workflow 
 
 **Why.** Goal #2: see which parts AWS runs for you and which parts are yours.
 
-- [ ] Run the `kubeconfig_command` Terraform output with your SSO profile. Your SSO admin role already has cluster access.
-- [ ] Give your CI role cluster access: set `cluster_admin_role_names = ["<your role name>"]` in both tfvars files and ship it through the pipeline
-- [ ] Look around:
+- [x] Run the `kubeconfig_command` Terraform output with your SSO profile. Your SSO admin role already has cluster access.
+- [x] Give your CI role cluster access: set `cluster_admin_role_names = ["<your role name>"]` in both tfvars files and ship it through the pipeline
+- [x] Look around:
   - `kubectl get nodes -o wide`: which subnets and AZs are the nodes in?
   - `kubectl get pods -A -o wide`: pod IPs come from your VPC. Why?
   - `kubectl -n kube-system get pods`: what is each one for?

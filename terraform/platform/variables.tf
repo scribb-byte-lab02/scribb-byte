@@ -102,11 +102,3 @@ variable "sso_admin_role_name_regex" {
   type        = string
   default     = "AWSReservedSSO_AdministratorAccess_.*"
 }
-
-# --- Registry --------------------------------------------------------------
-
-variable "ecr_repositories" {
-  description = "Container image repositories to create."
-  type        = list(string)
-  default     = ["demo-app"]
-}

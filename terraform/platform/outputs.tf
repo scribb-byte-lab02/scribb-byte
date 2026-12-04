@@ -20,7 +20,3 @@ output "vpc_id" {
 output "private_subnet_ids" {
   value = aws_subnet.private[*].id
 }
-
-output "ecr_repository_urls" {
-  value = { for k, r in aws_ecr_repository.this : k => r.repository_url }
-}

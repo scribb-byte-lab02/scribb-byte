@@ -3,8 +3,9 @@
 # Images are built once and pushed here. QA and prod pull the exact same image
 # (same digest), so prod never runs anything that wasn't tested in QA.
 #
-#   terraform init -backend-config=backend.hcl
-#   terraform plan            (terraform.tfvars is loaded automatically)
+# Same file layout as terraform/platform, so the same reusable workflow runs both:
+#   terraform init -backend-config=envs/artifacts.backend.hcl
+#   terraform plan -var-file=envs/artifacts.tfvars
 
 terraform {
   required_version = ">= 1.17"
@@ -16,7 +17,7 @@ terraform {
     }
   }
 
-  # Settings live in backend.hcl. The bucket is created by terraform/bootstrap/artifacts.
+  # Settings live in envs/artifacts.backend.hcl. The bucket is created by terraform/bootstrap/artifacts.
   backend "s3" {}
 }
 

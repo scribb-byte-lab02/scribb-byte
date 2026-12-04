@@ -1,0 +1,27 @@
+# Runs when the artifacts account's Terraform changes on master.
+# Applies after a reviewer approves (set up on the "artifacts" environment):
+# QA and prod both pull images from this registry, so treat it like prod.
+# Can also be run by hand from the Actions tab ("Run workflow").
+
+name: Terraform deploy artifacts
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "terraform/artifacts/**"
+      - ".github/workflows/terraform-artifacts.yml"
+      - ".github/workflows/terraform-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  artifacts:
+    uses: ./.github/workflows/terraform-deploy.yml
+    with:
+      environment: artifacts
+      tf_env: artifacts
+      working_directory: terraform/artifacts

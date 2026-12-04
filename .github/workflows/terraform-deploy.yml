@@ -1,5 +1,9 @@
 # Reusable workflow: the Terraform steps, written once.
-# Called by terraform-qa.yml and terraform-prod.yml.
+# Called by terraform-qa.yml, terraform-prod.yml and terraform-artifacts.yml.
+#
+# Every Terraform root it runs follows the same layout:
+#   <working_directory>/envs/<tf_env>.backend.hcl
+#   <working_directory>/envs/<tf_env>.tfvars
 #
 # Needs: repo variable AWS_REGION, AWS_ACCOUNT_ID on each environment,
 # and an IAM role named github-tf-apply in each AWS account.
@@ -15,6 +19,10 @@ on:
       tf_env:
         type: string
         required: true
+      working_directory:
+        description: Terraform root to run in
+        type: string
+        default: terraform/platform
 
 jobs:
   terraform:
@@ -23,7 +31,7 @@ jobs:
     concurrency: terraform-${{ inputs.tf_env }}   # one deploy per environment at a time
     defaults:
       run:
-        working-directory: terraform/platform
+        working-directory: ${{ inputs.working_directory }}
 
     steps:
       - uses: actions/checkout@v4

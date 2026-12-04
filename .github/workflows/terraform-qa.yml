@@ -8,8 +8,9 @@ on:
   push:
     branches: [master]
     paths:
-      - "terraform/**"
-      - ".github/workflows/terraform-*.yml"
+      - "terraform/platform/**"
+      - ".github/workflows/terraform-qa.yml"
+      - ".github/workflows/terraform-deploy.yml"
   workflow_dispatch:
 
 permissions:

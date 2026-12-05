@@ -1,9 +1,11 @@
 # Argo CD, installed by Terraform so every cluster comes up with it, through the
-# same pipeline as the cluster itself. Terraform installs exactly two things here:
-# Argo CD, and one "root" Application. Everything else comes from the gitops repo:
+# same pipeline as the cluster itself. Terraform installs Argo CD and one "root"
+# Application here (plus the Load Balancer Controller's Application, in
+# load-balancer-controller.tf). Everything else comes from the gitops repo:
 #
 #   Terraform ──► Argo CD + root Application
 #                   └─► watches <gitops>/argocd/<env>/      one Application file per app
+#                         ├─► gateway.yaml  ──► <gitops>/platform/gateway/overlays/<env>
 #                         └─► demo-app.yaml ──► <gitops>/apps/demo-app/overlays/<env>
 #
 # To deploy another app, add a file to argocd/<env>/ in the gitops repo. No Terraform change.

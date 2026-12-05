@@ -122,3 +122,21 @@ variable "argocd_apps_chart_version" {
   type        = string
   default     = "2.0.10"
 }
+
+# --- AWS Load Balancer Controller --------------------------------------------
+
+variable "load_balancer_controller_chart_version" {
+  description = <<-EOT
+    aws-load-balancer-controller Helm chart version (same as the controller version).
+    When you change it, also refresh policies/aws-load-balancer-controller.json from that
+    release's docs/install/iam_policy.json.
+  EOT
+  type        = string
+  default     = "3.7.1"
+}
+
+variable "gateway_api_version" {
+  description = "Gateway API CRDs to install. Use the version the controller release is built for (its docs/guide/gateway/gateway.md)."
+  type        = string
+  default     = "v1.6.0"
+}

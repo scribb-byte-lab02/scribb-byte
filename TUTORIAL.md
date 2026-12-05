@@ -218,7 +218,7 @@ What real companies add on top, roughly from most to least useful:
 
 ## Teardown
 
-1. **Delete the apps first.** The ALBs they created aren't in Terraform state, and they'll block the VPC from being deleted. Argo CD would recreate a deleted Ingress, so delete its root Application instead. That removes every app, and their ALBs, while Argo CD and the Load Balancer Controller are still running:
+1. **Delete the apps first.** The ALBs they created aren't in Terraform state, and they'll block the VPC from being deleted. Argo CD would recreate a deleted Gateway, so delete its root Application instead. That removes every app and the shared Gateway, and with it the ALB, while Argo CD and the Load Balancer Controller are still running:
 
    ```sh
    kubectl -n argocd delete application root   # waits until everything under it is gone

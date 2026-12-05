@@ -14,3 +14,6 @@ node_max_size       = 6
 
 # Audit + authenticator logs answer "who did what to the cluster".
 cluster_log_types = ["api", "audit", "authenticator"]
+
+# The CI role gets cluster-admin, so the pipeline can install Argo CD (argocd.tf).
+cluster_admin_role_names = ["github-tf-apply"]

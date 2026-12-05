@@ -14,3 +14,6 @@ node_desired_size   = 2
 node_max_size       = 4
 
 cluster_log_types = [] # no control-plane logs in QA
+
+# The CI role gets cluster-admin, so the pipeline can install Argo CD (argocd.tf).
+cluster_admin_role_names = ["github-tf-apply"]
